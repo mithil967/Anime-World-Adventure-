@@ -154,6 +154,16 @@ func _build_island() -> void:
 	top.height = 0.16
 	top.radial_segments = 64
 	_mesh(self, top, grass, Vector3(0, 0.08, 0))
+	# Real collision surface so the player and enemies can walk on the island.
+	var island_body := StaticBody3D.new()
+	island_body.position = Vector3(0, -0.94, 0)
+	add_child(island_body)
+	var island_collision := CollisionShape3D.new()
+	var island_shape := CylinderShape3D.new()
+	island_shape.radius = 21.0
+	island_shape.height = 2.2
+	island_collision.shape = island_shape
+	island_body.add_child(island_collision)
 	# Curved sandy path leading from the beach to the village.
 	var path_mat := _material(Color(0.83, 0.70, 0.47), _make_texture(Color(0.83, 0.70, 0.47), 0.05, 88))
 	for i in range(9):
