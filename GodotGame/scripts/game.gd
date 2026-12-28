@@ -234,7 +234,7 @@ func _build_decor() -> void:
 	tower.bottom_radius = 2.0
 	tower.height = 7.0
 	_mesh(self, tower, tower_mat, Vector3(0, 3.65, -10))
-	var roof := ConeMesh.new()
+	var roof := CylinderMesh.new()
 	roof.radius = 2.0
 	roof.height = 2.2
 	_mesh(self, roof, _material(Color(0.23, 0.16, 0.25)), Vector3(0, 8.2, -10))
