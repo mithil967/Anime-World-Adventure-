@@ -1,5 +1,5 @@
 
-name: Build Android APK
+name: Build Anime World Adventure APK
 
 on:
   workflow_dispatch:
@@ -7,15 +7,12 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-
 jobs:
-  build-android:
+  build:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -24,96 +21,67 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android Command Line Tools
-        shell: bash
+      - name: Install Android SDK
         run: |
-          set -e
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          cd "$RUNNER_TEMP"
-
-          curl -fL -o commandlinetools.zip \
-            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-
-          mkdir -p android-tools
-          unzip -q commandlinetools.zip -d android-tools
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
 
           mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
-           cp -r android-tools/cmdline-tools/. \
-  "$ANDROID_HOME/cmdline-tools/latest/"
 
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          cd /tmp
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O android-tools.zip
+          unzip -q android-tools.zip -d android-tools
 
-      - name: Accept Licenses and Install SDK
-        shell: bash
+          cp -r android-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
+
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313"
+
+      - name: Find and Extract Game Project
         run: |
-          set -e
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;23.2.8568313"
-
-      - name: Extract Game Project
-        shell: bash
-        run: |
-          set -e
-
-          ZIP_FILE="$(find . -maxdepth 2 -type f -name '*.zip' | head -n 1)"
+          mkdir -p extracted
+          ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" -not -path "./extracted/*" | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: Game ZIP not found"
+            echo "ERROR: Project ZIP not found"
             exit 1
           fi
 
-          mkdir -p extracted
-          unzip -o "$ZIP_FILE" -d extracted
+          echo "Found ZIP: $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d extracted
 
-          PROJECT_FILE="$(find extracted -name project.godot -type f | head -n 1)"
+          PROJECT_FILE=$(find extracted -name project.godot | head -n 1)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: project.godot not found"
+            echo "ERROR: project.godot not found in ZIP"
             exit 1
           fi
 
-          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Project directory: $PROJECT_DIR"
 
-      - name: Download Godot and Export Templates
-        shell: bash
+      - name: Install Godot 4.3
         run: |
-          set -e
-          mkdir -p "$RUNNER_TEMP/godot"
-          cd "$RUNNER_TEMP/godot"
-
-          curl -fL -o godot.zip \
-            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
           unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
 
-          curl -fL -o templates.tpz \
-            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-
-          mkdir templates
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
           unzip -q templates.tpz -d templates
+          cp -r templates/templates/. ~/.local/share/godot/export_templates/4.3.stable/
 
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-
-          cp -a templates/templates/. \
-            "$HOME/.local/share/godot/export_templates/4.3.stable/"
-
-          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
-
-      - name: Configure Godot Android Settings
-        shell: bash
+      - name: Configure Godot Android SDK
         run: |
-          set -e
-          mkdir -p "$HOME/.config/godot"
-
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.tres <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -121,36 +89,26 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-          echo "Android SDK: $ANDROID_HOME"
-          echo "Java SDK: $JAVA_HOME"
-
-      - name: Check Export Preset
-        shell: bash
+      - name: Check Android Export Preset
         run: |
-          set -e
-          test -f "$PROJECT_DIR/export_presets.cfg"
-          grep -q 'name="Android"' "$PROJECT_DIR/export_presets.cfg"
-          echo "Android export preset found."
+          if [ ! -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            echo "ERROR: export_presets.cfg missing"
+            exit 1
+          fi
 
-      - name: Import Project
-        shell: bash
+          grep -q 'name="Android"' "$PROJECT_DIR/export_presets.cfg" || {
+            echo "ERROR: Android export preset not found"
+            exit 1
+          }
+
+      - name: Import Godot Project
         run: |
-          "$GODOT_BIN" --headless --path "$PROJECT_DIR" --editor --quit --verbose
+          godot --headless --editor --path "$PROJECT_DIR" --import
 
       - name: Export Android APK
-        shell: bash
         run: |
-          set -e
           mkdir -p "$PROJECT_DIR/build"
-
-          "$GODOT_BIN" \
-            --headless \
-            --verbose \
-            --path "$PROJECT_DIR" \
-            --export-debug "Android" \
-            "$PROJECT_DIR/build/AnimeWorldAdventure.apk"
-
-          test -s "$PROJECT_DIR/build/AnimeWorldAdventure.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/AnimeWorldAdventure.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
