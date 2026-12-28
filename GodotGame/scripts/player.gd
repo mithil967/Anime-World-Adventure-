@@ -5,6 +5,7 @@ var dash_speed := 12.0
 var jump_velocity := 9.0
 var touch_move := Vector2.ZERO
 var attack_requested := false
+var jump_requested := false
 var dash_requested := false
 var health := 100
 var coins := 0
@@ -102,8 +103,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * 5.0 * delta)
 	if not is_on_floor():
 		velocity.y -= 24.0 * delta
-	elif Input.is_action_just_pressed("jump"):
+	elif Input.is_action_just_pressed("jump") or jump_requested:
 		velocity.y = jump_velocity
+	jump_requested = false
 	move_and_slide()
 	if Input.is_action_just_pressed("attack") or attack_requested:
 		attack_requested = false
@@ -135,3 +137,12 @@ func take_damage(amount: int) -> void:
 
 func heal(amount: int) -> void:
 	health = mini(100, health + amount)
+
+func jump_now() -> void:
+	jump_requested = true
+
+func dash_now() -> void:
+	dash_requested = true
+
+func attack_now() -> void:
+	attack_requested = true
