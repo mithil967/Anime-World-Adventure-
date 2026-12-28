@@ -48,7 +48,7 @@ func _build_enemy() -> void:
 	_piece(SphereMesh.new(), Color(0.96, 0.77, 0.57), Vector3(0, 1.8 * s, 0), Vector3(0.42 * s, 0.46 * s, 0.4 * s))
 	for side in [-1, 1]:
 		_piece(SphereMesh.new(), Color(1, 0.88, 0.18), Vector3(side * 0.16 * s, 1.84 * s, 0.34 * s), Vector3(0.08, 0.1, 0.045))
-		var horn := _piece(ConeMesh.new(), Color(0.18, 0.08, 0.12), Vector3(side * 0.29 * s, 2.22 * s, 0), Vector3(0.45, 0.65, 0.45))
+		var horn := _piece(CylinderMesh.new(), Color(0.18, 0.08, 0.12), Vector3(side * 0.29 * s, 2.22 * s, 0), Vector3(0.45, 0.65, 0.45))
 		horn.rotation.z = side * -0.35
 	if is_boss:
 		_piece(BoxMesh.new(), Color(0.95, 0.68, 0.12), Vector3(0, 2.2, 0), Vector3(1.2, 0.12, 0.2))
