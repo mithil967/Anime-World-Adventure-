@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Anime World Adventure — Demo</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;font-family:system-ui,Arial;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#071426c9;border:1px solid #7dd3fc66;border-radius:12px;padding:9px 12px;backdrop-filter:blur(6px);font-size:12px;box-shadow:0 5px 18px #0005}
+#stats{min-width:150px}#health{height:7px;background:#334155;border-radius:9px;margin-top:6px;overflow:hidden}#health>i{display:block;width:100%;height:100%;background:#22c55e}
+#hint{position:fixed;top:88px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:12px;color:#dbeafe;text-shadow:0 2px 4px #000}
+#controls{position:fixed;inset:auto 0 18px;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+#stick{width:124px;height:124px;border-radius:50%;background:#cbd5e133;border:2px solid #e0f2fe77;position:relative;pointer-events:auto}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#bae6fdcc;border:2px solid white;left:36px;top:36px}
+#buttons{display:grid;grid-template-columns:repeat(2,64px);gap:10px;pointer-events:auto}
+button{border:1px solid #bae6fd99;color:white;background:#075985dd;border-radius:50%;width:64px;height:64px;font-weight:800;font-size:12px;box-shadow:0 4px 12px #0007}
+button:active{background:#0ea5e9;transform:scale(.95)}#attack{background:#9f1239dd}#jump{background:#166534dd}
+#toast{position:fixed;bottom:160px;left:50%;transform:translateX(-50%);background:#020617dd;padding:9px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+@media(min-width:800px){#controls{padding:0 34px 24px}#hint{top:95px}}
+</style>
+</head>
+<body><div id="game"></div>
+<div id="hud"><div class="panel" id="stats"><b>ANIME WORLD ADVENTURE</b><div>Lv. 1 · Starter Island</div><div id="health"><i></i></div><small>HP 100 / 100</small></div><div class="panel" id="score">Coins: 0<br>Enemy: Training Slime</div></div>
+<div id="hint">Explore the island · Defeat the slime</div>
+<div id="controls"><div id="stick"><div id="nub"></div></div><div id="buttons"><button id="jump">JUMP</button><button id="attack">ATTACK</button></div></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd5f5);scene.fog=new THREE.Fog(0x8bd5f5,28,90);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff6ff,0x42634d,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-15,25,12);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x39a96b),sand=mat(0xe8cf8b),wood=mat(0x80502d),leaf=mat(0x147d54),stone=mat(0x687b8c),blue=mat(0x168bd2),skin=mat(0xf0bd91),dark=mat(0x172033),red=mat(0xe94c5b);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x168dbd));water.rotation.x=-Math.PI/2;water.position.y=-.5;scene.add(water);
+const island=new THREE.Mesh(new THREE.CylinderGeometry(17,19,2.4,48),grass);island.position.y=-.2;scene.add(island);
+const beach=new THREE.Mesh(new THREE.CylinderGeometry(18,19,0.5,48),sand);beach.position.y=-.95;scene.add(beach);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(16.7,48),grass);ground.rotation.x=-Math.PI/2;ground.position.y=1.02;scene.add(ground);
+function tree(x,z,s=1){let t=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,2.2,7),wood);trunk.position.y=1.1;t.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(1.35,3,7),leaf);crown.position.y=3;t.add(crown);t.position.set(x,0,z);t.scale.setScalar(s);scene.add(t)}
+for(let i=0;i<18;i++){let a=i*Math.PI*2/18;tree(Math.cos(a)*13.3,Math.sin(a)*13.3,.75+(i%3)*.12)}
+for(let i=0;i<8;i++){let x=(Math.random()-.5)*18,z=(Math.random()-.5)*18;if(Math.hypot(x,z)>5){let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.45+Math.random()*.4,0),stone);rock.position.set(x,.35,z);scene.add(rock)}}
+function makeFighter(color){let g=new THREE.Group();const torso=new THREE.Mesh(new THREE.BoxGeometry(.8,1.05,.42),mat(color));torso.position.y=1.35;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),skin);head.position.y=2.12;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),dark);hair.scale.set(1,.55,1);hair.position.set(0,2.34,0);g.add(hair);for(let side of [-1,1]){let arm=new THREE.Mesh(new THREE.BoxGeometry(.22,.82,.25),skin);arm.position.set(side*.53,1.38,0);g.add(arm);let leg=new THREE.Mesh(new THREE.BoxGeometry(.28,.8,.3),dark);leg.position.set(side*.22,.42,0);g.add(leg)}return g}
+const player=makeFighter(0x2563eb);player.position.set(0,1,5);scene.add(player);
+const enemy=new THREE.Group();const blob=new THREE.Mesh(new THREE.SphereGeometry(.78,12,10),mat(0x69db83));blob.scale.y=.75;blob.position.y=.72;enemy.add(blob);const eyeMat=mat(0x102030);for(let x of [-.25,.25]){let e=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),eyeMat);e.position.set(x,1,.63);enemy.add(e)}enemy.position.set(0,1,-5);scene.add(enemy);
+const sign=new THREE.Group();let board=new THREE.Mesh(new THREE.BoxGeometry(3,.9,.18),wood);board.position.y=2;sign.add(board);for(let x of [-1,1]){let p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.3,6),wood);p.position.set(x*.95,1,0);sign.add(p)}sign.position.set(-5,1,-4);scene.add(sign);
+let coins=0,hp=100,enemyHp=3,vy=0,onGround=true,move={x:0,y:0},keys={};const toast=document.querySelector('#toast');function say(s){toast.textContent=s;toast.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>toast.style.opacity=0,1500)}
+function updateHud(){document.querySelector('#score').innerHTML='Coins: '+coins+'<br>Enemy: '+(enemyHp>0?'Training Slime':'Defeated ✓');document.querySelector('#health i').style.width=hp+'%'}
+function attack(){if(enemyHp<=0){say('Slime defeated! Demo complete.');return}if(player.position.distanceTo(enemy.position)<3.2){enemyHp--;enemy.position.x+=player.position.x<enemy.position.x?1:-1;if(enemyHp<=0){coins+=10;blob.material=mat(0x64748b);say('+10 coins! Slime defeated!')}else say('Hit! Slime HP: '+enemyHp)}else say('Move closer to the slime!');updateHud()}
+document.querySelector('#attack').onclick=attack;document.querySelector('#jump').onclick=()=>{if(onGround){vy=8;onGround=false}};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')document.querySelector('#jump').click();if(e.key.toLowerCase()==='f')attack()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let pointer=null;stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);setStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)setStick(e)});function setStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);nub.style.left=(38+Math.cos(a)*m)+'px';nub.style.top=(38+Math.sin(a)*m)+'px';move.x=Math.cos(a)*m/38;move.y=Math.sin(a)*m/38}function resetStick(){pointer=null;move={x:0,y:0};nub.style.left='36px';nub.style.top='36px'}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);let ix=move.x+(keys.d?1:0)-(keys.a?1:0),iz=move.y+(keys.s?1:0)-(keys.w?1:0);let len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}player.position.x+=ix*6*dt;player.position.z+=iz*6*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-15,15);player.position.z=THREE.MathUtils.clamp(player.position.z,-15,15);if(len>.08)player.rotation.y=Math.atan2(ix,iz);vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<1){player.position.y=1;vy=0;onGround=true}
+if(enemyHp>0){let d=enemy.position.distanceTo(player.position);if(d<7){enemy.position.x+=(player.position.x-enemy.position.x)*dt*.28;enemy.position.z+=(player.position.z-enemy.position.z)*dt*.28}}
+let target=new THREE.Vector3(player.position.x,player.position.y+1.2,player.position.z);let desired=new THREE.Vector3(player.position.x,player.position.y+6,player.position.z+10);camera.position.lerp(desired,.08);camera.lookAt(target);renderer.render(scene,camera)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
