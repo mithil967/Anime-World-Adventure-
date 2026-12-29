@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'world-preview.html'
       - '.github/workflows/pages-demo.yml'
   workflow_dispatch:
 permissions:
