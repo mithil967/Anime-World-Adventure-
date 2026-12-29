@@ -1,0 +1,47 @@
+name: Build Anime World Adventure Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'GodotGame/**'
+      - '.github/workflows/web-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-web:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3 and Web Export Templates
+        shell: bash
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip
+          sudo install Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
+          unzip -q templates.tpz -d templates
+          cp -r templates/templates/. ~/.local/share/godot/export_templates/4.3.stable/
+
+      - name: Import project
+        run: godot --headless --editor --path GodotGame --import
+
+      - name: Export Web
+        run: |
+          mkdir -p GodotGame/build/web
+          godot --headless --path GodotGame --export-release "Web" GodotGame/build/web/index.html
+          test -s GodotGame/build/web/index.html
+          find GodotGame/build/web -maxdepth 1 -type f -printf '%f %s bytes\n'
+
+      - name: Upload Web Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeWorldAdventure-Web
+          path: GodotGame/build/web/
+          if-no-files-found: error
