@@ -76,7 +76,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p "$PROJECT_DIR/build"
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/AnimeWorldAdventure.apk"
+          godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/AnimeWorldAdventure.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
