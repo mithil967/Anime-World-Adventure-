@@ -54,7 +54,7 @@ func _build_character() -> void:
 	var hair_cap := _part(self, SphereMesh.new(), hair, Vector3(0, 2.27, -0.04))
 	hair_cap.scale = Vector3(0.51, 0.28, 0.5)
 	for i in range(5):
-		var spike := _part(self, ConeMesh.new(), hair, Vector3(-0.34 + i * 0.17, 2.48 + (i % 2) * 0.08, -0.02))
+		var spike := _part(self, CylinderMesh.new(), hair, Vector3(-0.34 + i * 0.17, 2.48 + (i % 2) * 0.08, -0.02))
 		spike.scale = Vector3(0.42, 0.55, 0.38)
 	for side in [-1, 1]:
 		var eye := _part(self, SphereMesh.new(), Color(0.04, 0.04, 0.07), Vector3(side * 0.17, 2.08, 0.405))
